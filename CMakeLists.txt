@@ -45,6 +45,8 @@ else()
   find_package(assimp REQUIRED)
 endif()
 
+target_compile_definitions(engine PRIVATE GLM_ENABLE_EXPERIMENTAL)
+
 target_include_directories(engine PUBLIC
   "3rd/python/Include"
   )
