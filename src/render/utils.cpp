@@ -7,7 +7,7 @@
 #include "glad/glad.h"
 #include "glm/glm.hpp"
 
-#include "stb_image.h"
+#include <stb_image.h>
 
 namespace render {
 

@@ -1,4 +1,11 @@
 compile_commands.json
+/.xmake/
+/imgui.ini
+
+# Local checkouts from the previous CMake build
+/3rd/assimp/
+/3rd/glfw/
+/3rd/glm/
 
 build*
 

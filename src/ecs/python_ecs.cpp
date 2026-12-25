@@ -23,70 +23,27 @@
 #include <Python.h>
 #include <vector>
 
-#ifdef WIN32
-#include <Windows.h>
-#else
-#include <unistd.h>
-#endif
-
 namespace ECS {
 
-#ifdef WIN32
-static void GetAbsPath(wchar_t* output, int buff_size, const char* sub_path) {
-  char file_path[2048] = { 0 };
-  GetCurrentDirectory(2048, file_path);
+static void InitInterpreter() {
+  PyConfig config;
+  PyConfig_InitIsolatedConfig(&config);
+  auto check = [&config](PyStatus status) {
+    if (PyStatus_Exception(status)) {
+      PyConfig_Clear(&config);
+      Py_ExitStatusException(status);
+    }
+  };
 
-  strcat(file_path, "\\");
-  strcat(file_path, sub_path);
-  MultiByteToWideChar(CP_UTF8, 0, file_path, -1, output, buff_size);
+  // Scripts, shaders and models all resolve from the project directory.
+  check(PyConfig_SetString(&config, &config.home, L"3rd/python"));
+  config.module_search_paths_set = 1;
+  for (auto path : {L"3rd/python/Lib", L"script", L"3rd/python/Lib/site-packages"}) {
+    check(PyWideStringList_Append(&config.module_search_paths, path));
+  }
+  check(Py_InitializeFromConfig(&config));
+  PyConfig_Clear(&config);
 }
-
-static void InitPath() {
-  wchar_t output[2048] = { 0 };
-  memset(output, 0, sizeof(output[0]) * 2048);
-  GetAbsPath(output, 2048, "3rd\\python");
-  Py_SetPythonHome(output);
-
-  memset(output, 0, sizeof(output[0]) * 2048);
-  GetAbsPath(output, 2048, "3rd\\python\\Lib");
-  std::wstring path = output;
-  memset(output, 0, sizeof(output[0]) * 2048);
-  GetAbsPath(output, 2048, "script");
-  path = path + L";" + output;
-  memset(output, 0, sizeof(output[0]) * 2048);
-  GetAbsPath(output, 2048, "3rd\\python\\Lib\\site-packages");
-  path = path + L";" + output;
-  Py_SetPath(path.c_str());
-}
-#else
-static void GetAbsPath(wchar_t* output, int buff_size, const char* sub_path) {
-  char file_path[2048] = { 0 };
-  getcwd(file_path, buff_size);
-
-  strcat(file_path, "/");
-  strcat(file_path, sub_path);
-
-  swprintf(output, buff_size, L"%s", file_path);
-}
-
-static void InitPath() {
-  wchar_t output[2048] = { 0 };
-  memset(output, 0, sizeof(output[0]) * 2048);
-  GetAbsPath(output, 2048, "3rd/python");
-  Py_SetPythonHome(output);
-  
-  memset(output, 0, sizeof(output[0]) * 2048);
-  GetAbsPath(output, 2048, "3rd/python/Lib");
-  std::wstring path = output;
-  memset(output, 0, sizeof(output[0]) * 2048);
-  GetAbsPath(output, 2048, "script");
-  path = path + L":" + output;
-  memset(output, 0, sizeof(output[0]) * 2048);
-  GetAbsPath(output, 2048, "3rd/python/Lib/site-packages");
-  path = path + L":" + output;
-  Py_SetPath(path.c_str());
-}
-#endif
 
 int cxx_test_add(short a, int b) {
   return a + b;
@@ -128,8 +85,7 @@ static PyMethodDef my_methods[] = {
 };
 
 void InitPython() {
-  InitPath();
-  Py_Initialize();
+  InitInterpreter();
 
   auto new_module = PyImport_AddModule("_engine");
   PyModule_AddFunctions(new_module, my_methods);

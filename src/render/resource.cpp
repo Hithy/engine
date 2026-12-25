@@ -8,7 +8,7 @@
 #include "utils.h"
 #include "Model.h"
 
-#include "stb_image.h"
+#include <stb_image.h>
 
 namespace render {
 
